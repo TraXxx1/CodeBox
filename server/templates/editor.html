@@ -1,0 +1,1225 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <title>Editor - CodeBox</title>
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.css">
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/show-hint.css">
+      <style>
+         * {
+         margin: 0;
+         padding: 0;
+         box-sizing: border-box;
+         }
+         body {
+         font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+         height: 100vh;
+         overflow: hidden;
+         }
+         body.dark {
+         background: #0a0e14;
+         color: #e6e6e6;
+         }
+         body.light {
+         background: #ffffff;
+         color: #1a1a1a;
+         }
+         /* Navigation */
+         .navbar {
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         padding: 0 24px;
+         border-bottom: 1px solid;
+         height: 56px;
+         }
+         .dark .navbar {
+         background: #0a0e14;
+         border-color: #24242b;
+         }
+         .light .navbar {
+         background: #ffffff;
+         border-color: #e5e7eb;
+         }
+         .navbar-left {
+         display: flex;
+         align-items: center;
+         gap: 0;
+         }
+         .logo {
+         display: flex;
+         align-items: center;
+         gap: 8px;
+         font-weight: 700;
+         font-size: 18px;
+         letter-spacing: -0.5px;
+         padding-right: 32px;
+         margin-right: 32px;
+         border-right: 1px solid;
+         text-decoration: none;
+         color: inherit;
+         }
+         .dark .logo {
+         border-right-color: #24242b;
+         }
+         .light .logo {
+         border-right-color: #e5e7eb;
+         }
+         .logo svg {
+         color: #3b82f6;
+         width: 22px;
+         height: 22px;
+         flex-shrink: 0;
+         }
+         .nav-button {
+         padding: 8px 16px;
+         border: none;
+         font-size: 14px;
+         cursor: pointer;
+         font-weight: 600;
+         transition: all 0.2s;
+         background: transparent;
+         text-decoration: none;
+         display: inline-flex;
+         align-items: center;
+         gap: 8px;
+         height: 56px;
+         border-radius: 0;
+         margin: 0;
+         }
+         .dark .nav-button {
+         color: #e6e6e6;
+         }
+         .dark .nav-button:hover {
+         background: #2a2a2a;
+         }
+         .light .nav-button {
+         color: #1a1a1a;
+         }
+         .light .nav-button:hover {
+         background: #e8e8e8;
+         }
+         /* Language Dropdown Styling */
+         .language-dropdown-wrapper {
+         position: relative;
+         display: inline-block;
+         }
+         .language-dropdown-trigger {
+         display: flex;
+         align-items: center;
+         gap: 8px;
+         padding: 8px 14px;
+         border-radius: 6px;
+         border: 1px solid;
+         font-size: 13px;
+         cursor: pointer;
+         font-weight: 500;
+         height: 32px;
+         transition: all 0.2s ease;
+         background: transparent;
+         }
+         .dark .language-dropdown-trigger {
+         border-color: #3a3a3a;
+         color: #e6e6e6;
+         }
+         .dark .language-dropdown-trigger:hover {
+         background: #2a2a2a;
+         border-color: #3b82f6;
+         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+         }
+         .dark .language-dropdown-trigger.active {
+         background: #1a1a1a;
+         border-color: #3b82f6;
+         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+         }
+         .light .language-dropdown-trigger {
+         border-color: #e0e0e0;
+         color: #1a1a1a;
+         }
+         .light .language-dropdown-trigger:hover {
+         background: #f5f5f5;
+         border-color: #3b82f6;
+         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+         }
+         .light .language-dropdown-trigger.active {
+         background: #f9f9f9;
+         border-color: #3b82f6;
+         box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+         }
+         .language-dropdown-trigger svg {
+         width: 16px;
+         height: 16px;
+         transition: transform 0.2s ease;
+         }
+         .language-dropdown-trigger.active svg {
+         transform: rotate(180deg);
+         }
+         .language-dropdown-menu {
+         position: absolute;
+         top: calc(100% + 8px);
+         right: 0;
+         min-width: 180px;
+         border-radius: 8px;
+         background: transparent;
+         opacity: 0;
+         visibility: hidden;
+         transform: translateY(-8px);
+         transition: all 0.2s ease;
+         z-index: 1000;
+         pointer-events: none;
+         }
+         .language-dropdown-menu.show {
+         opacity: 1;
+         visibility: visible;
+         transform: translateY(0);
+         pointer-events: auto;
+         }
+         .language-dropdown-content {
+         border-radius: 8px;
+         overflow: hidden;
+         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+         border: 1px solid;
+         }
+         .dark .language-dropdown-content {
+         background: #1a1a1a;
+         border-color: #2a2a2a;
+         }
+         .light .language-dropdown-content {
+         background: #ffffff;
+         border-color: #e0e0e0;
+         }
+         .language-option {
+         display: flex;
+         align-items: center;
+         gap: 10px;
+         padding: 12px 16px;
+         cursor: pointer;
+         font-size: 13px;
+         font-weight: 500;
+         transition: all 0.15s ease;
+         border-left: 3px solid transparent;
+         }
+         .dark .language-option {
+         color: #e6e6e6;
+         }
+         .dark .language-option:hover {
+         background: #2a2a2a;
+         }
+         .dark .language-option.selected {
+         background: #2a2a2a;
+         border-left-color: #3b82f6;
+         color: #3b82f6;
+         }
+         .light .language-option {
+         color: #1a1a1a;
+         }
+         .light .language-option:hover {
+         background: #f5f5f5;
+         }
+         .light .language-option.selected {
+         background: #f0f0f0;
+         border-left-color: #3b82f6;
+         color: #3b82f6;
+         }
+         .language-option-icon {
+         width: 16px;
+         height: 16px;
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         font-size: 12px;
+         }
+         .language-option-checkmark {
+         width: 16px;
+         height: 16px;
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         margin-left: auto;
+         font-size: 12px;
+         opacity: 0;
+         transition: opacity 0.15s ease;
+         }
+         .language-option.selected .language-option-checkmark {
+         opacity: 1;
+         }
+         select {
+         display: none;
+         }
+         /* Main Content */
+         .main-content {
+         display: flex;
+         height: calc(100vh - 56px);
+         gap: 16px;
+         padding: 16px;
+         }
+         .dark .main-content {
+         background: #24242b;
+         }
+         .light .main-content {
+         background: #f3f4f6;
+         }
+         /* Editor Section */
+         .editor-section {
+         flex: 1;
+         display: flex;
+         flex-direction: column;
+         border-radius: 8px;
+         border: 1px solid;
+         overflow: hidden;
+         }
+         .dark .editor-section {
+         background: #161b22;
+         border-color: #24242b;
+         }
+         .light .editor-section {
+         background: #ffffff;
+         border-color: #e5e7eb;
+         }
+         .editor-header {
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         padding: 6px 16px;
+         border-bottom: 1px solid;
+         height: 44px;
+         }
+         .dark .editor-header {
+         background: #0a0e14;
+         border-color: #24242b;
+         }
+         .light .editor-header {
+         background: #f8f8f8;
+         border-color: #e0e0e0;
+         }
+         .editor-controls {
+         display: flex;
+         align-items: center;
+         gap: 10px;
+         }
+         button {
+         display: flex;
+         align-items: center;
+         gap: 6px;
+         padding: 5px 12px;
+         border: none;
+         border-radius: 4px;
+         cursor: pointer;
+         font-size: 13px;
+         font-weight: 500;
+         height: 30px;
+         }
+         .icon-button {
+         padding: 5px;
+         background: transparent;
+         width: 30px;
+         height: 30px;
+         justify-content: center;
+         border-radius: 4px;
+         }
+         .dark .icon-button {
+         color: #e6e6e6;
+         }
+         .light .icon-button {
+         color: #1a1a1a;
+         }
+         .dark .icon-button:hover {
+         background: #24242b;
+         }
+         .light .icon-button:hover {
+         background: #e8e8e8;
+         }
+         .run-button {
+         background: #16a34a;
+         color: white;
+         }
+         .run-button:hover {
+         background: #15803d;
+         }
+         .run-button:disabled {
+         background: #166534;
+         cursor: not-allowed;
+         opacity: 0.7;
+         }
+         /* Output Section */
+         .output-section {
+         width: 40%;
+         display: flex;
+         flex-direction: column;
+         gap: 16px;
+         }
+         .output-box {
+         flex: 4;
+         min-height: 0;
+         display: flex;
+         flex-direction: column;
+         border-radius: 8px;
+         border: 1px solid;
+         overflow: hidden;
+         }
+         .dark .output-box {
+         background: #161b22;
+         border-color: #24242b;
+         }
+         .light .output-box {
+         background: #ffffff;
+         border-color: #e5e7eb;
+         }
+         .stdin-box {
+         flex: 1;
+         min-height: 0;
+         display: flex;
+         flex-direction: column;
+         border-radius: 8px;
+         border: 1px solid;
+         overflow: hidden;
+         }
+         .dark .stdin-box {
+         background: #161b22;
+         border-color: #24242b;
+         }
+         .light .stdin-box {
+         background: #ffffff;
+         border-color: #e5e7eb;
+         }
+         .output-header {
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         padding: 6px 16px;
+         border-bottom: 1px solid;
+         height: 44px;
+         }
+         .dark .output-header {
+         background: #0a0e14;
+         border-color: #24242b;
+         }
+         .light .output-header {
+         background: #f8f8f8;
+         border-color: #e0e0e0;
+         }
+         .output-tabs {
+         display: flex;
+         align-items: center;
+         gap: 4px;
+         }
+         .tab-button {
+         padding: 4px 12px;
+         border: none;
+         background: transparent;
+         cursor: pointer;
+         font-size: 12px;
+         font-weight: 500;
+         border-bottom: 2px solid transparent;
+         height: auto;
+         transition: all 0.2s;
+         }
+         .dark .tab-button {
+         color: #999999;
+         }
+         .dark .tab-button:hover {
+         color: #e6e6e6;
+         }
+         .dark .tab-button.active {
+         color: #3b82f6;
+         border-bottom-color: #3b82f6;
+         }
+         .light .tab-button {
+         color: #999999;
+         }
+         .light .tab-button:hover {
+         color: #1a1a1a;
+         }
+         .light .tab-button.active {
+         color: #3b82f6;
+         border-bottom-color: #3b82f6;
+         }
+         .stdin-header {
+         display: flex;
+         align-items: center;
+         justify-content: space-between;
+         padding: 6px 16px;
+         border-bottom: 1px solid;
+         height: 44px;
+         }
+         .dark .stdin-header {
+         background: #0a0e14;
+         border-color: #24242b;
+         }
+         .light .stdin-header {
+         background: #f8f8f8;
+         border-color: #e0e0e0;
+         }
+         .output-header-left {
+         display: flex;
+         align-items: center;
+         gap: 12px;
+         }
+         .editor-title {
+         font-size: 13px;
+         font-weight: 600;
+         text-transform: uppercase;
+         letter-spacing: 0.5px;
+         }
+         .status-badge {
+         padding: 3px 8px;
+         border-radius: 3px;
+         font-size: 11px;
+         color: white;
+         line-height: 1;
+         display: inline-flex;
+         align-items: center;
+         font-weight: 600;
+         text-transform: uppercase;
+         letter-spacing: 0.3px;
+         }
+         .status-running { background: #2563eb; }
+         .status-finished { background: #16a34a; }
+         .status-error { background: #dc2626; }
+         .clear-button {
+         background: #dc2626;
+         color: white;
+         padding: 5px 12px;
+         font-size: 12px;
+         }
+         .clear-button:hover {
+         background: #b91c1c;
+         }
+         .output-content {
+         flex: 1;
+         display: none;
+         flex-direction: column;
+         overflow: hidden;
+         }
+         .output-content.active {
+         display: flex;
+         }
+         #output {
+         flex: 1;
+         padding: 16px;
+         font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+         font-size: 13px;
+         overflow: auto;
+         white-space: pre-wrap;
+         line-height: 1.6;
+         }
+         .dark #output {
+         background: #0a0e14;
+         color: #e6e6e6;
+         }
+         .light #output {
+         background: #ffffff;
+         color: #1a1a1a;
+         }
+         #stdin {
+         flex: 1;
+         padding: 16px;
+         font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+         font-size: 13px;
+         overflow: auto;
+         resize: none;
+         border: none;
+         outline: none;
+         line-height: 1.6;
+         }
+         .dark #stdin {
+         background: #0a0e14;
+         color: #e6e6e6;
+         }
+         .light #stdin {
+         background: #ffffff;
+         color: #1a1a1a;
+         }
+         #stdin::placeholder {
+         opacity: 0.5;
+         }
+         .icon {
+         width: 18px;
+         height: 18px;
+         }
+         .icon-sm {
+         width: 14px;
+         height: 14px;
+         }
+         /* CodeMirror */
+         #editor {
+         flex: 1;
+         height: 100%;
+         }
+         .CodeMirror {
+         height: 100%;
+         font-size: 14px;
+         line-height: 1.6;
+         }
+         .dark .CodeMirror-gutters {
+         background: #0a0e14 !important;
+         border-right: 1px solid #2a2a2a !important;
+         }
+         .light .CodeMirror-gutters {
+         background: #f8f8f8 !important;
+         border-right: 1px solid #e0e0e0 !important;
+         }
+         .dark .CodeMirror-linenumber {
+         color: #666666 !important;
+         }
+         .light .CodeMirror-linenumber {
+         color: #999999 !important;
+         }
+         .playground-title-base {
+         display: flex;
+         align-items: center;
+         gap: 6px;
+         height: 30px;
+         }
+         .playground-title-base .file-title {
+         font-size: 13px;
+         font-weight: 500;
+         color: inherit;
+         cursor: pointer;
+         user-select: none;
+         }
+         .playground-title-base .file-title:hover {
+         opacity: 0.8;
+         }
+         .playground-title-base .file-title-input {
+         font-size: 13px;
+         font-weight: 500;
+         padding: 4px 8px;
+         border-radius: 4px;
+         border: 1px solid #3b82f6;
+         background: transparent;
+         color: inherit;
+         outline: none;
+         width: 120px;
+         }
+         .dark .playground-title-base .file-title-input {
+         background: #1a1a1a;
+         }
+         .light .playground-title-base .file-title-input {
+         background: #ffffff;
+         }
+         .playground-title-base .edit-btn {
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         cursor: pointer;
+         padding: 4px;
+         border-radius: 3px;
+         opacity: 0.5;
+         transition: opacity 0.2s;
+         }
+         .playground-title-base .edit-btn:hover {
+         opacity: 1;
+         }
+         .dark .playground-title-base .edit-btn:hover {
+         background: #2a2a2a;
+         }
+         .light .playground-title-base .edit-btn:hover {
+         background: #e8e8e8;
+         }
+         .playground-title-base .edit-btn i {
+         font-size: 11px;
+         }
+         .more-button {
+         position: relative;
+         }
+         .more-menu {
+         position: absolute;
+         top: 38px;
+         right: 0;
+         min-width: 180px;
+         border-radius: 6px;
+         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+         display: none;
+         z-index: 100;
+         overflow: hidden;
+         }
+         .more-menu.show {
+         display: block;
+         }
+         .dark .more-menu {
+         background: #1a1a1a;
+         border: 1px solid #2a2a2a;
+         }
+         .light .more-menu {
+         background: #ffffff;
+         border: 1px solid #e0e0e0;
+         }
+         .menu-item {
+         display: flex;
+         align-items: center;
+         gap: 12px;
+         padding: 10px 16px;
+         cursor: pointer;
+         font-size: 13px;
+         transition: background 0.2s;
+         }
+         .dark .menu-item:hover {
+         background: #2a2a2a;
+         }
+         .light .menu-item:hover {
+         background: #f5f5f5;
+         }
+         .menu-item i {
+         font-size: 14px;
+         width: 16px;
+         opacity: 0.7;
+         }
+         .menu-item span {
+         font-weight: 500;
+         }
+         .editor-controls {
+         display: flex;
+         align-items: center;
+         gap: 10px;
+         position: relative;
+         }
+         .loading-spinner {
+         display: inline-block;
+         width: 14px;
+         height: 14px;
+         border: 2px solid rgba(59, 130, 246, 0.3);
+         border-top-color: #3b82f6;
+         border-radius: 50%;
+         animation: spin 0.6s linear infinite;
+         }
+         @keyframes spin {
+         to { transform: rotate(360deg); }
+         }
+      </style>
+   </head>
+   <body class="light">
+      <!-- Navigation Bar -->
+      <nav class="navbar">
+         <div class="navbar-left">
+            <a href="/" class="logo">
+               <svg class="icon" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0l4.6-4.6-4.6-4.6L16 6l6 6-6 6-1.4-1.4z"></path>
+               </svg>
+               <span>CodeBox</span>
+            </a>
+            <button class="nav-button" onclick="navigateToChallenges()">
+            <i class="fa fa-list"></i>
+            <span>Challenges</span>
+            </button>
+            <button class="nav-button" onclick="navigateToEditor()">
+            <i class="fa fa-code"></i>
+            <span>Editor</span>
+            </button>
+         </div>
+         <!-- Theme Toggle (Top Right) -->
+         <button class="icon-button" onclick="toggleTheme()">
+            <svg id="themeIcon" class="icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+               <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+         </button>
+      </nav>
+      <!-- Main Content -->
+      <div class="main-content">
+         <!-- Editor Section -->
+         <div class="editor-section">
+            <div class="editor-header">
+               <!-- Left: Filename only -->
+               <div class="playground-title-base">
+                  <div class="file-title" title="main.py">main.py</div>
+                  <div class="edit-btn">
+                     <i class="fa fa-pencil" aria-hidden="true" title="Rename"></i>
+                  </div>
+               </div>
+            </div>
+            <div id="editor"></div>
+         </div>
+         <!-- Output Section -->
+         <div class="output-section">
+            <!-- Output Box -->
+            <div class="output-box">
+               <div class="output-header">
+                  <div class="output-header-left">
+                     <span class="editor-title">Output:</span>
+                     <span id="statusBadge"></span>
+                  </div>
+                  <div class="editor-controls">
+                     <div class="language-dropdown-wrapper">
+                        <button class="language-dropdown-trigger" id="languageDropdownTrigger">
+                           <span id="selectedLanguageText">Python3</span>
+                           <svg fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M7 10l5 5 5-5z"/>
+                           </svg>
+                        </button>
+                        <div class="language-dropdown-menu" id="languageDropdownMenu">
+                           <div class="language-dropdown-content">
+                              <div class="language-option selected" data-language="python">
+                                 <span class="language-option-icon">
+                                 <i class="fab fa-python"></i>
+                                 </span>
+                                 <span>Python3</span>
+                                 <span class="language-option-checkmark">
+                                 <i class="fas fa-check"></i>
+                                 </span>
+                              </div>
+                              <div class="language-option" data-language="java">
+                                 <span class="language-option-icon">
+                                 <i class="fab fa-java"></i>
+                                 </span>
+                                 <span>Java</span>
+                                 <span class="language-option-checkmark">
+                                 <i class="fas fa-check"></i>
+                                 </span>
+                              </div>
+                           </div>
+                        </div>
+                     </div>
+                     <select id="languageSelect" onchange="updateLanguage()">
+                        <option value="python">Python3</option>
+                        <option value="java">Java</option>
+                     </select>
+                     <button class="run-button" id="runBtn">
+                        <svg class="icon-sm" fill="currentColor" viewBox="0 0 24 24">
+                           <path d="M8 5v14l11-7z"/>
+                        </svg>
+                        Run Code
+                     </button>
+                     <button class="icon-button more-button" id="moreBtn">
+                        <svg class="icon" fill="currentColor" viewBox="0 0 24 24">
+                           <circle cx="12" cy="5" r="2"/>
+                           <circle cx="12" cy="12" r="2"/>
+                           <circle cx="12" cy="19" r="2"/>
+                        </svg>
+                     </button>
+                     <!-- Dropdown menu (hidden by default) -->
+                     <div class="more-menu" id="moreMenu">
+                        <div class="menu-item" onclick="clearConsole()">
+                           <i class="fa fa-trash" aria-hidden="true"></i>
+                           <span>Clear Output</span>
+                        </div>
+                        <div class="menu-item" onclick="downloadCode()">
+                           <i class="fa fa-download" aria-hidden="true"></i>
+                           <span>Download Code</span>
+                        </div>
+                     </div>
+                  </div>
+               </div>
+               <div class="output-content active" id="testContent">
+                  <div id="output">Run your code to see output here...</div>
+               </div>
+            </div>
+            <!-- Stdin Box -->
+            <div class="stdin-box">
+               <div class="stdin-header">
+                  <span class="editor-title">STDIN:</span>
+               </div>
+               <textarea id="stdin" placeholder="Input for the program (Optional)"></textarea>
+            </div>
+         </div>
+      </div>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/lib/codemirror.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/python/python.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/javascript/javascript.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/mode/clike/clike.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/show-hint.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/anyword-hint.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/hint/python-hint.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/closebrackets.js"></script>
+      <script src="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/addon/edit/matchbrackets.js"></script>
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/shadowfox.css">
+      <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/codemirror@5.65.16/theme/ayu-dark.css">
+      <script>
+         let fontSize = 14;
+         let isDark = false;
+         let status = 'idle';
+         let currentProblemId = 0;
+         
+         // Language templates
+         const templates = {
+         python: "print('Hello, World!')",
+         java: 
+          `public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+    }
+}
+`
+         };
+         
+         const languageNames = {
+            python: 'Python3',
+            java: 'Java'
+         };
+         
+         // Initialize CodeMirror
+         const editor = CodeMirror(document.getElementById("editor"), {
+         value: templates.python,
+         mode: "python",
+         lineNumbers: true,
+         theme: "default",
+         matchBrackets: true,
+         autoCloseBrackets: true,
+         extraKeys: {
+         "Ctrl-Space": "autocomplete"
+         }
+         });
+         
+         // Auto-trigger on typing
+         editor.on("inputRead", function(cm, change) {
+         if (change.text[0] && /[\w.]/.test(change.text[0])) {
+         const token = cm.getTokenAt(cm.getCursor());
+         if (token.string && token.string.length >= 2) {
+            CodeMirror.commands.autocomplete(cm, null, {completeSingle: false});
+         }
+         }
+         });
+         
+         // Language Dropdown Functionality
+         const languageDropdownTrigger = document.getElementById('languageDropdownTrigger');
+         const languageDropdownMenu = document.getElementById('languageDropdownMenu');
+         const languageOptions = document.querySelectorAll('.language-option');
+         const selectedLanguageText = document.getElementById('selectedLanguageText');
+         
+         languageDropdownTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            languageDropdownMenu.classList.toggle('show');
+            languageDropdownTrigger.classList.toggle('active');
+         });
+         
+         languageOptions.forEach(option => {
+            option.addEventListener('click', () => {
+               const language = option.dataset.language;
+               
+               // Update selected state
+               languageOptions.forEach(opt => opt.classList.remove('selected'));
+               option.classList.add('selected');
+               
+               // Update trigger text
+               selectedLanguageText.textContent = languageNames[language];
+               
+               // Update hidden select
+               document.getElementById('languageSelect').value = language;
+               
+               // Update editor
+               updateLanguage();
+               
+               // Close dropdown
+               languageDropdownMenu.classList.remove('show');
+               languageDropdownTrigger.classList.remove('active');
+            });
+         });
+         
+         document.addEventListener('click', () => {
+            languageDropdownMenu.classList.remove('show');
+            languageDropdownTrigger.classList.remove('active');
+         });
+         
+         languageDropdownMenu.addEventListener('click', (e) => {
+            e.stopPropagation();
+         });
+         
+         // Navigate functions - FIXED: Use routes instead of file paths
+         function navigateToChallenges() {
+         window.location.href = '/challenges';
+         }
+         
+         function navigateToEditor() {
+         window.location.href = '/editor';
+         }
+         
+         // Theme Toggle
+         function toggleTheme() {
+         isDark = !isDark;
+         document.body.className = isDark ? 'dark' : 'light';
+         editor.setOption('theme', isDark ? 'ayu-dark' : 'default');
+         
+         const icon = document.getElementById('themeIcon');
+         if (isDark) {
+         icon.innerHTML = '<circle cx="12" cy="12" r="5" stroke-width="2"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" stroke-width="2" stroke-linecap="round"/>';
+         } else {
+         icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+         }
+         }
+         
+         function extractJavaClassName(code) {
+         const match = code.match(/public\s+class\s+(\w+)/);
+         return match ? match[1] : 'Main';
+         }
+         
+         // Update updateLanguage function
+         function updateLanguage() {
+         const language = document.getElementById('languageSelect').value;
+         const modes = {
+         python: 'python',
+         java: 'text/x-java'
+         };
+         
+         // Update filename based on language
+         if (language === 'python') {
+         currentFilename = 'main.py';
+         } else if (language === 'java') {
+         const className = extractJavaClassName(editor.getValue());
+         currentFilename = `${className}.java`;
+         }
+         
+         fileTitle.textContent = currentFilename;
+         fileTitle.title = currentFilename;
+         
+         editor.setOption('mode', modes[language]);
+         editor.setValue(templates[language]);
+         }
+         
+         editor.on("change", function() {
+         const language = document.getElementById('languageSelect').value;
+         if (language === 'java' && !isEditingFilename) {
+         const className = extractJavaClassName(editor.getValue());
+         const newFilename = `${className}.java`;
+         if (newFilename !== currentFilename) {
+            currentFilename = newFilename;
+            fileTitle.textContent = currentFilename;
+            fileTitle.title = currentFilename;
+         }
+         }
+         });
+         
+         const runBtn = document.getElementById('runBtn');
+         const statusDiv = document.getElementById('statusBadge');
+         const outputPre = document.getElementById('output');
+         runBtn.addEventListener('click', async () => {
+         const code = editor.getValue();
+         const stdin = document.getElementById('stdin').value;
+         const Language = document.getElementById('languageSelect').value;
+         
+         if (!code) {
+         alert('Please enter some code');
+         return;
+         }
+         
+         runBtn.disabled = true;
+         updateStatus('RUNNING');
+         outputPre.textContent = '';
+         outputPre.style.display = 'none';
+         
+         try {
+         const submitRes = await fetch('/api/submit', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                code: code, 
+                stdin: stdin, 
+                problemId: currentProblemId,
+                language: Language
+            })
+         });
+         
+         const submitData = await submitRes.json();
+         
+         if (!submitRes.ok) {
+            throw new Error(submitData.error || 'Submission failed');
+         }
+         
+         const submissionId = submitData.submission_id;
+         pollResult(submissionId);
+         
+         } catch (error) {
+         updateStatus('Error: ' + error.message);
+         outputPre.textContent = error.message;
+         outputPre.style.display = 'block';
+         runBtn.disabled = false;
+         }
+         });
+         
+         async function pollResult(id) {
+         try {
+         const res = await fetch(`/api/result/${id}`);
+         const data = await res.json();
+         
+         if (data.status === 'PENDING' || data.status === 'RUNNING') {
+            updateStatus(data.status);
+            setTimeout(() => pollResult(id), 100);
+         } else {
+            if (data.error) {
+                updateStatus('ERROR');
+                outputPre.textContent = 'System Error: ' + data.error;
+                outputPre.style.display = 'block';
+            } else if (data.status === 'FAILED') {
+                updateStatus('FAILED');
+                outputPre.textContent = data.output || 'Execution failed';
+                outputPre.style.display = 'block';
+            } else if (data.status === 'COMPLETED' || data.status === 'SUCCESS') {
+                updateStatus('COMPLETED');
+                outputPre.textContent = data.output || 'No output';
+                outputPre.style.display = 'block';
+            }
+            
+            runBtn.disabled = false;
+         }
+         } catch (error) {
+         updateStatus('ERROR');
+         outputPre.textContent = 'Network Error: ' + error.message;
+         outputPre.style.display = 'block';
+         runBtn.disabled = false;
+         }
+         }
+         
+         function updateStatus(newStatus) {
+         const badge = document.getElementById('statusBadge');
+         
+         if (newStatus === 'idle') {
+         badge.innerHTML = '';
+         } else if (newStatus === 'PENDING' || newStatus === 'RUNNING') {
+         badge.innerHTML = '<span class="status-badge status-running">' + newStatus + '</span>';
+         } else if (newStatus === 'COMPLETED' || newStatus === 'SUCCESS') {
+         badge.innerHTML = '<span class="status-badge status-finished">Finished</span>';
+         } else if (newStatus === 'FAILED') {
+         badge.innerHTML = '<span class="status-badge status-error">Runtime error</span>';
+         } else if (newStatus === 'ERROR' || newStatus.includes('Error')) {
+         badge.innerHTML = '<span class="status-badge status-error">Error</span>';
+         }
+         }
+         
+         // Clear Console
+         function clearConsole() {
+         document.getElementById('output').textContent = 'Run your code to see output here...';
+         updateStatus('idle');
+         }
+         
+         // Download Code
+         function downloadCode() {
+         const code = editor.getValue();
+         const language = document.getElementById('languageSelect').value;
+         const extensions = {
+         python: 'py',
+         java: 'java'
+         };
+         
+         const filename = currentFilename.includes('.') ? currentFilename : currentFilename + '.' + extensions[language];
+         const blob = new Blob([code], { type: 'text/plain' });
+         const url = URL.createObjectURL(blob);
+         const a = document.createElement('a');
+         a.href = url;
+         a.download = filename;
+         a.click();
+         URL.revokeObjectURL(url);
+         }
+         
+         // Initialize
+         editor.getWrapperElement().style.fontSize = fontSize + 'px';
+         document.getElementById('output').style.fontSize = fontSize + 'px';
+         
+         let isEditingFilename = false;
+         let currentFilename = 'main.py';
+         
+         const filenameContainer = document.querySelector('.playground-title-base');
+         const fileTitle = filenameContainer.querySelector('.file-title');
+         const editBtn = filenameContainer.querySelector('.edit-btn');
+         
+         // Click on pencil to edit
+         editBtn.addEventListener('click', (e) => {
+         e.stopPropagation();
+         if (!isEditingFilename) {
+         startEditing();
+         }
+         });
+         
+         // Click on title to edit
+         fileTitle.addEventListener('click', () => {
+         if (!isEditingFilename) {
+         startEditing();
+         }
+         });
+         
+         function startEditing() {
+         isEditingFilename = true;
+         
+         const input = document.createElement('input');
+         input.type = 'text';
+         input.className = 'file-title-input';
+         input.value = currentFilename;
+         
+         fileTitle.style.display = 'none';
+         filenameContainer.insertBefore(input, fileTitle);
+         
+         input.focus();
+         input.select();
+         
+         input.addEventListener('keydown', (e) => {
+         if (e.key === 'Enter') {
+            saveFilename(input.value);
+         } else if (e.key === 'Escape') {
+            cancelEditing(input);
+         }
+         });
+         
+         input.addEventListener('blur', () => {
+         saveFilename(input.value);
+         });
+         }
+         
+         function saveFilename(newName) {
+         if (!isEditingFilename) return;
+         
+         const input = filenameContainer.querySelector('.file-title-input');
+         if (!input) return;
+         
+         const trimmedName = newName.trim();
+         if (trimmedName && trimmedName !== '') {
+         currentFilename = trimmedName;
+         fileTitle.textContent = currentFilename;
+         fileTitle.title = currentFilename;
+         }
+         
+         input.remove();
+         fileTitle.style.display = 'block';
+         isEditingFilename = false;
+         }
+         
+         function cancelEditing(input) {
+         input.remove();
+         fileTitle.style.display = 'block';
+         isEditingFilename = false;
+         }
+         
+         const moreBtn = document.getElementById('moreBtn');
+         const moreMenu = document.getElementById('moreMenu');
+         
+         moreBtn.addEventListener('click', (e) => {
+         e.stopPropagation();
+         moreMenu.classList.toggle('show');
+         });
+         
+         document.addEventListener('click', () => {
+         moreMenu.classList.remove('show');
+         });
+         
+         moreMenu.addEventListener('click', (e) => {
+         e.stopPropagation();
+         });
+         
+         // Reset language to default on page load
+         window.addEventListener('load', () => {
+         const defaultLanguage = 'python';
+         
+         // Reset hidden select
+         document.getElementById('languageSelect').value = defaultLanguage;
+         
+         // Reset dropdown UI
+         selectedLanguageText.textContent = languageNames[defaultLanguage];
+         
+         // Reset selected state in dropdown options
+         languageOptions.forEach(opt => {
+         if (opt.dataset.language === defaultLanguage) {
+            opt.classList.add('selected');
+         } else {
+            opt.classList.remove('selected');
+         }
+         });
+         
+         // Reset editor to default language
+         const modes = {
+         python: 'python',
+         java: 'text/x-java'
+         };
+         editor.setOption('mode', modes[defaultLanguage]);
+         editor.setValue(templates[defaultLanguage]);
+         });
+      </script>
+   </body>
+</html>
